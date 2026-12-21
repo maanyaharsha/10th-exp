@@ -6,7 +6,7 @@ pipeline {
         REGISTRY = "localhost:5000"
         IMAGE_NAME = "student-demo-app"
 
-        DOCKER = "C:/Users/MAANYA/AppData/Local/Programs/DockerDesktop/resources/bin/docker.exe"
+        DOCKER = "C:\Users\STUDENT\AppData\Local\Programs\DockerDesktop\resources\bin\docker.exe"
     }
 
     stages {
