@@ -3,59 +3,63 @@ pipeline {
     agent any
 
     environment {
-        REGISTRY = "localhost:5000"
-        IMAGE_NAME = "student-demo-app"
-
-        DOCKER = "C:\Users\STUDENT\AppData\Local\Programs\DockerDesktop\resources\bin\docker.exe"
+        DOCKER = "C:/Users/STUDENT/AppData/Local/Programs/DockerDesktop/resources/bin/docker.exe"
+        IMAGE_NAME = "my-website"
+        CONTAINER_NAME = "my-website-container"
     }
 
     stages {
 
-        stage('1. Checkout Code') {
+        stage('Checkout') {
             steps {
+                echo 'Downloading source code from GitHub...'
                 checkout scm
             }
         }
 
-        stage('2. Application Build & Test') {
+        stage('Check Docker') {
             steps {
-                echo "Verifying Python syntax..."
-
-                bat 'python -m py_compile app.py'
+                bat '"%DOCKER%" --version'
             }
         }
 
-        stage('3. Build & Tag Docker Image') {
+        stage('Build Docker Image') {
             steps {
-                echo "Building Docker image..."
-
-                bat "\"${DOCKER}\" build -t ${REGISTRY}/${IMAGE_NAME}:${BUILD_NUMBER} -t ${REGISTRY}/${IMAGE_NAME}:latest ."
+                echo 'Building Docker image...'
+                bat '"%DOCKER%" build -t %IMAGE_NAME% .'
             }
         }
 
-        stage('4. Push Image to Registry') {
+        stage('Stop Existing Container') {
             steps {
-                echo "Pushing versioned image..."
-
-                bat "\"${DOCKER}\" push ${REGISTRY}/${IMAGE_NAME}:${BUILD_NUMBER}"
-
-                echo "Pushing latest image..."
-
-                bat "\"${DOCKER}\" push ${REGISTRY}/${IMAGE_NAME}:latest"
+                bat '''
+                "%DOCKER%" stop %CONTAINER_NAME% || exit /b 0
+                "%DOCKER%" rm %CONTAINER_NAME% || exit /b 0
+                '''
             }
         }
+
+        stage('Run Docker Container') {
+            steps {
+                echo 'Starting Docker container...'
+                bat '"%DOCKER%" run -d --name %CONTAINER_NAME% -p 8081:80 %IMAGE_NAME%'
+            }
+        }
+
     }
 
     post {
         success {
-            echo "=================================="
-            echo "PIPELINE EXECUTED SUCCESSFULLY!"
-            echo "Docker image pushed to registry."
-            echo "=================================="
+            echo 'SUCCESS: Docker image built and container started!'
+            echo 'Open http://localhost:8081 to view your website.'
         }
 
         failure {
-            echo "Pipeline failed. Check Console Output."
+            echo 'BUILD FAILED: Please check the Console Output.'
+        }
+
+        always {
+            echo 'Pipeline execution completed.'
         }
     }
 }
